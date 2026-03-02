@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Ace Attorney</title>
+
+    <script type="module" src="https://unpkg.com/@splinetool/viewer@1.12.61/build/spline-viewer.js"></script>
+
+    <style>
+        body, html {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            overflow: hidden;
+            background-color: black;
+        }
+
+        spline-viewer {
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            z-index: 0;
+        }
+
+        .center-logo {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 10;
+            text-align: center;
+        }
+
+        .center-logo img {
+            max-width: 70%;
+            height: auto;
+        }
+    </style>
+</head>
+
+<body>
+
+    <spline-viewer url="https://prod.spline.design/2B1zj1JVqtTIhKOC/scene.splinecode"></spline-viewer>
+
+    <div class="center-logo">
+        <img src="{{ url_for('static', filename='logo.png') }}" alt="Ace Attorney Logo">
+    </div>
+
+</body>
+</html>
