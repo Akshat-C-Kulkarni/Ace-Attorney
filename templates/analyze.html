@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ace Attorney - Analysis</title>
+    <style>
+        :root {
+            /* The specific orange from your screenshot */
+            --accent-orange: #ff7b00; 
+            --glow-orange: rgba(255, 123, 0, 0.6);
+            --dark-bg: #0a0a0a;
+            --panel-bg: #161616;
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Arial', sans-serif;
+            background-color: black;
+            color: white;
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* LEFT SIDE - CHARACTER */
+        #characterContainer {
+            width: 30%;
+            background: radial-gradient(circle, #1a1a1a 0%, #000 100%);
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            border-right: 2px solid #222;
+        }
+
+        #characterImage {
+            max-width: 90%;
+            height: auto;
+            transition: opacity 0.3s ease;
+        }
+
+        /* RIGHT SIDE - CHAT */
+        .chatContainer {
+            width: 70%;
+            display: flex;
+            flex-direction: column;
+            background-color: var(--dark-bg);
+        }
+
+        .chatMessages {
+            flex: 1;
+            padding: 25px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        /* THE GRADIENT LINE & TEXT STYLE */
+        .message {
+            padding: 12px 18px;
+            max-width: 85%;
+            font-size: 15px;
+            position: relative;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .botMessage {
+            align-self: flex-start;
+            background: linear-gradient(90deg, rgba(255,123,0,0.1) 0%, transparent 100%);
+            /* The Glowing Bottom Line from your screenshot */
+            border-bottom: 2px solid;
+            border-image: linear-gradient(90deg, var(--accent-orange), transparent) 1;
+            /* Text Color matching the glow */
+            color: #ffcc99; 
+            font-family: 'Courier New', Courier, monospace;
+            text-shadow: 0 0 8px var(--glow-orange);
+        }
+
+        .userMessage {
+            align-self: flex-end;
+            background: #222;
+            border-radius: 8px;
+            border-right: 3px solid var(--accent-orange);
+            color: #eee;
+        }
+
+        /* INPUT AREA */
+        .inputContainer {
+            padding: 20px;
+            background-color: var(--panel-bg);
+            border-top: 1px solid #333;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .input-row {
+            display: flex;
+            gap: 10px;
+        }
+
+        textarea {
+            flex: 1;
+            height: 60px;
+            padding: 12px;
+            background: #000;
+            border: 1px solid #444;
+            color: white;
+            border-radius: 4px;
+            resize: none;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: var(--accent-orange);
+            box-shadow: 0 0 5px var(--glow-orange);
+        }
+
+        button {
+            background: linear-gradient(180deg, var(--accent-orange) 0%, #b35600 100%);
+            color: black;
+            border: none;
+            padding: 10px 25px;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 4px;
+            text-transform: uppercase;
+        }
+
+        button:disabled {
+            filter: grayscale(1);
+            opacity: 0.5;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateX(-10px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="characterContainer">
+        <img id="characterImage" src="/static/states/idle.png">
+    </div>
+
+    <div class="chatContainer">
+        <div class="chatMessages" id="chatMessages">
+            <div class="message botMessage">Systems online. Awaiting case data for analysis...</div>
+        </div>
+
+        <div class="inputContainer">
+            <div class="input-row">
+                <textarea id="caseTextInput" placeholder="Case Summary..."></textarea>
+                <textarea id="whatIfInput" placeholder="What if..."></textarea>
+            </div>
+            <button id="analyzeButton" onclick="handleAnalyzeClick()">Analyze</button>
+        </div>
+    </div>
+
+<script>
+    const imageMap = {
+        IDLE: "idle.png",
+        THINKING: "thinking.png",
+        ANALYZING: "analyzing.png",
+        VERDICT: "verdict.png",
+        ERROR: "error.png"
+    };
+
+    function setCharacterState(state) {
+        const img = document.getElementById("characterImage");
+        img.src = "/static/states/" + imageMap[state];
+    }
+
+    function appendMessage(text, type) {
+        const container = document.getElementById("chatMessages");
+        const msgDiv = document.createElement("div");
+        msgDiv.className = `message ${type === 'user' ? 'userMessage' : 'botMessage'}`;
+        
+        container.appendChild(msgDiv);
+        
+        if (type === 'bot') {
+            typeWriter(text, msgDiv);
+        } else {
+            msgDiv.innerText = text;
+        }
+        
+        container.scrollTop = container.scrollHeight;
+    }
+
+    function typeWriter(text, element) {
+        let i = 0;
+        element.innerHTML = "";
+        function type() {
+            if (i < text.length) {
+                element.innerHTML += text.charAt(i);
+                i++;
+                setTimeout(type, 15);
+            }
+        }
+        type();
+    }
+
+    async function handleAnalyzeClick() {
+        const caseText = document.getElementById("caseTextInput").value;
+        const whatIf = document.getElementById("whatIfInput").value;
+        const button = document.getElementById("analyzeButton");
+
+        if (!caseText || !whatIf) return;
+
+        appendMessage(caseText, "user");
+        appendMessage(whatIf, "user");
+
+        button.disabled = true;
+        setCharacterState("THINKING");
+
+        try {
+            const response = await fetch("/api/analyze", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ case_text: caseText, what_if: whatIf })
+            });
+
+            const result = await response.json();
+            
+            // Switch to analyzing state briefly
+            setCharacterState("ANALYZING");
+            
+            setTimeout(() => {
+                setCharacterState("VERDICT");
+                const res = result.data;
+                appendMessage(`VERDICT: ${res.revised_outcome}\n\nREASONING: ${res.reasoning}`, "bot");
+                button.disabled = false;
+            }, 1000);
+
+        } catch (error) {
+            setCharacterState("ERROR");
+            appendMessage("Critical Error in legal logic stream.", "bot");
+            button.disabled = false;
+        }
+    }
+</script>
+</body>
+</html>
